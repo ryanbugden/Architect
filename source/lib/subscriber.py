@@ -11,28 +11,47 @@ def get_distance(x1, y1, x2, y2):
     return distance
 
 
-def get_line_from_coords(ref_pt, mid_pt, inner_radius, outer_radius):
+def get_line_from_coords(ref_pt, end_pt, inner_radius, outer_radius, center=None):
     """
-    Calculate an orthogonal line that points to the mid-point,
+    Calculate an orthogonal line that points to a point in the circle,
     but is cropped by the inner and outer radius, given a coordinate
     along that line, and the mid-point of the circles.
     Returns start and end points as (x1, y1), (x2, y2).
     """
     rx, ry = ref_pt
-    cx, cy = mid_pt
+    cx, cy = end_pt
+    ox, oy = end_pt if center is None else center
 
     dx = rx - cx
     dy = ry - cy
     r = get_distance(rx, ry, cx, cy)
-
-    # unit radial direction from center -> ref_pt
+    # unit radial direction from end_pt -> ref_pt
     ux, uy = dx / r, dy / r
 
-    # endpoints on inner and outer circles along that same ray
-    p1 = (cx + ux * inner_radius, cy + uy * inner_radius)
-    p2 = (cx + ux * outer_radius, cy + uy * outer_radius)
+    along = (ox - cx) * ux + (oy - cy) * uy
+    offset = abs((ox - cx) * uy - (oy - cy) * ux)
+    if offset > outer_radius:
+        return None
+
+    # endpoint distances from the projected center
+    outer = (outer_radius**2 - offset**2) ** 0.5
+    if offset <= inner_radius:
+        inner = (inner_radius**2 - offset**2) ** 0.5
+    else:
+        inner = -outer
+
+    # convert distances back to coordinates
+    p1 = (cx + ux * (along + inner), cy + uy * (along + inner))
+    p2 = (cx + ux * (along + outer), cy + uy * (along + outer))
 
     return p1, p2
+
+
+def lerp_coord(factor, p1, p2):
+    """Linear interpolation but with point coordinates"""
+    x = (factor * (p2[0] - p1[0])) + p1[0]
+    y = (factor * (p2[1] - p1[1])) + p1[1]
+    return x, y
 
 
 class ArchitectSubscriber(Subscriber):
@@ -189,6 +208,7 @@ class ArchitectSubscriber(Subscriber):
                 if debug:
                     print("Show Vertical is on.")
                 cutoff = self.settings["cutOff"]
+                strength = self.settings["strength"]
                 for c in self.g:
                     for pt in c.points:
                         if pt.type != "offcurve":
@@ -199,12 +219,19 @@ class ArchitectSubscriber(Subscriber):
                                 > inner_radius + self.f.info.capHeight * cutoff
                             ):
                                 if cutoff != 1:
+                                    start_pt = (pt.x, pt.y)
+                                    end_pt = mid_pt
+                                    # Apply strength to end point
+                                    if strength != 1:
+                                        end_pt = lerp_coord(
+                                            strength, (start_pt[0], mid_pt[1]), end_pt
+                                        )
                                     if debug:
                                         print("Making vertical line here", (pt.x, pt.y))
                                     self.draw_line(
                                         self.vertical_container,
-                                        (pt.x, pt.y),
-                                        mid_pt,
+                                        start_pt,
+                                        end_pt,
                                         color,
                                     )
             # Sidebearings
@@ -214,10 +241,19 @@ class ArchitectSubscriber(Subscriber):
                 y = self.f.info.capHeight if flip else 0
                 coords = [(0, y), (self.g.width, y)]
                 for coord in coords:
+                    start_pt, end_pt = coord, mid_pt
+                    # Apply strength to end point
+                    if strength != 1:
+                        end_pt = lerp_coord(strength, (start_pt[0], mid_pt[1]), end_pt)
                     line = get_line_from_coords(
-                        coord, mid_pt, inner_radius, outer_radius
+                        start_pt, end_pt, inner_radius, outer_radius, center=mid_pt
                     )
-                    self.draw_line(self.sidebearing_container, *line, color, dash=False)
+                    self.draw_line(
+                        self.sidebearing_container,
+                        *line,
+                        color,
+                        dash=False,
+                    )
 
     def draw_line(self, container, p1, p2, color, dash=True):
         container.appendLineSublayer(

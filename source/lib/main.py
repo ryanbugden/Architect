@@ -58,6 +58,9 @@ class ArchitectWindow(Subscriber, ezui.WindowController):
         > : V Cutoff:
         > ---X---          @cutOff
 
+        > : V Strength:
+        > ---X---          @strength
+
         > : H Guides:
         > * HorizontalStack
         >> [_ _]           @horizontalYs
@@ -121,7 +124,16 @@ class ArchitectWindow(Subscriber, ezui.WindowController):
                 valueWidth=75,
                 width=75,
             ),
-            cutOff=dict(minValue=0, maxValue=1, value=0.5),
+            cutOff=dict(
+                minValue=0,
+                maxValue=1,
+                value=0.5,
+            ),
+            strength=dict(
+                minValue=0,
+                maxValue=1,
+                value=1,
+            ),
             horizontalYs=dict(
                 valueType="integerList",
                 width="fill",
@@ -222,15 +234,20 @@ class ArchitectWindow(Subscriber, ezui.WindowController):
     def formCallback(self, sender):
         self.update_info_labels()
         for font in self.fonts:
-            font.lib[EXT_LIB_KEY] = sender.get()
+            font.lib[EXT_LIB_KEY] = sender.getItemValues()
             if self.debug:
                 print("This is in the font lib", font.lib[EXT_LIB_KEY])
         postEvent(f"{EXT_KEY}.architectSettingsDidChange")
 
     def cutOffCallback(self, sender):
         for font in self.fonts:
-            font.lib[EXT_LIB_KEY] = self.w.getItem("form").get()
+            font.lib[EXT_LIB_KEY] = self.w.getItem("form").getItemValues()
         postEvent(f"{EXT_KEY}.architectCutOffSettingDidChange")
+
+    def strengthCallback(self, sender):
+        for font in self.fonts:
+            font.lib[EXT_LIB_KEY] = self.w.getItem("form").getItemValues()
+        postEvent(f"{EXT_KEY}.architectSettingsDidChange")
 
     # def flipCallback(self, sender):
     #     ratio = self.w.getItem("ratio").get()

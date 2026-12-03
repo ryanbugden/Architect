@@ -33,6 +33,10 @@ Choose which font dimension should define the bottom of the ring.
 
 “Vertical” (orthogonal) guides start from on-curve points and lead to the centerpoint of the arc. If you draw guides from every point, that’s probably way too many to be useful. You can slide this slider to choose the cutoff y-position.
 
+### Vertical Strength
+
+Sometimes you don’t want to bow your shapes quite as much as the gravitational center wants you to. You can turn the strength down here. 0 = vertical. 1 = pointing to the rings’ midpoint.
+
 ### Horizontal Guides
 
 Specify y-coordinates, separated by spaces, to place curved horizontal guides. You may also select points and click **Add Selected** to add horizontal guides there.
